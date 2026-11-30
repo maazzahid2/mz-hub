@@ -16,6 +16,7 @@
 
 <body>
 
+<!-- HEADER -->
 <header>
   <b class="brand">▣ MZ <span>HUB</span></b>
 
@@ -26,59 +27,71 @@
   </nav>
 
   <div>
-    <button id="accountopen">Login / Register</button>
-    <button id="install">Download / Install</button>
+    <button id="accountopen" type="button">Login / Register</button>
+    <button id="install" type="button">Download / Install</button>
   </div>
 </header>
 
+<!-- HERO -->
 <section class="hero">
   <small>✦ WELCOME TO MZ HUB</small>
+
   <h1>Everything You Need.<br><em>All In One Hub.</em></h1>
-  <p>Gaming, AI Video Editing, Creator Guidance and Professional Design Services.</p>
-  <button class="chatopen">Get Started</button>
+
+  <p>
+    Gaming, AI Video Editing, Creator Guidance
+    and Professional Design Services.
+  </p>
+
+  <button class="chatopen" type="button">Get Started</button>
 </section>
 
+<!-- SERVICES -->
 <section id="services">
   <small>OUR SERVICES</small>
   <h2>Explore Our Services</h2>
 
   <div class="grid">
+
     <article>
       🎮
       <h3>Free Fire Marketplace</h3>
       <p>Gaming community and marketplace information.</p>
-      <button class="chatopen">Contact Us</button>
+      <button class="chatopen" type="button">Contact Us</button>
     </article>
 
     <article>
       🎬
       <h3>AI Video Editing</h3>
       <p>Learn AI editing tools, effects and prompts.</p>
-      <button class="chatopen">Contact Us</button>
+      <button class="chatopen" type="button">Contact Us</button>
     </article>
 
     <article>
       ▶️
       <h3>YouTube & TikTok</h3>
       <p>Creator guidance and channel support.</p>
-      <button class="chatopen">Contact Us</button>
+      <button class="chatopen" type="button">Contact Us</button>
     </article>
 
     <article>
       🎨
       <h3>DP & Thumbnail Design</h3>
       <p>Professional profile pictures and thumbnails.</p>
-      <button class="chatopen">Contact Us</button>
+      <button class="chatopen" type="button">Contact Us</button>
     </article>
+
   </div>
 </section>
 
+<!-- PUBLIC POSTS -->
 <section id="posts">
   <small>PUBLIC COMMUNITY</small>
   <h2>Latest Public Posts</h2>
   <p>Explore updates and announcements from MZ HUB.</p>
 
   <div class="grid">
+
     <article>
       🎮
       <h3>Gaming Updates</h3>
@@ -96,16 +109,19 @@
       <h3>Design Showcase</h3>
       <p>Creative designs and thumbnails.</p>
     </article>
+
   </div>
 </section>
 
+<!-- SUPPORT -->
 <section id="support">
   <small>24/7 SUPPORT</small>
   <h2>Need Help?</h2>
   <p>Contact MZ HUB support.</p>
-  <button class="chatopen">Open Chat</button>
+  <button class="chatopen" type="button">Open Chat</button>
 </section>
 
+<!-- FOOTER -->
 <footer>
   © 2026 MZ HUB · Learn · Create · Connect
 </footer>
@@ -119,6 +135,7 @@
     <h2>MZ HUB Account</h2>
     <p class="hint">Create your account or login.</p>
 
+    <!-- REGISTER -->
     <form id="registerform">
       <h3>Create New Account</h3>
 
@@ -142,6 +159,7 @@
 
     <hr>
 
+    <!-- LOGIN -->
     <form id="loginform">
       <h3>Login to MZ HUB</h3>
 
@@ -162,6 +180,7 @@
       <button type="submit">Login</button>
     </form>
 
+    <!-- FORGOT PASSWORD -->
     <p>
       <button type="button" id="forgotpassword">
         Forgot Password?
@@ -170,6 +189,7 @@
 
     <p id="authstatus" class="hint" aria-live="polite"></p>
 
+    <!-- LOGGED IN ACCOUNT -->
     <div id="useraccount" hidden>
       <p id="useremail"></p>
       <button type="button" id="logout">Logout</button>
@@ -178,7 +198,7 @@
   </div>
 </div>
 
-<!-- EXISTING CHAT POPUP -->
+<!-- REAL-TIME CHAT POPUP -->
 <div id="chat" class="overlay" hidden>
   <div class="modal">
 
@@ -188,21 +208,26 @@
 
     <p class="hint">Welcome to MZ HUB Support.</p>
 
+    <!-- MESSAGES -->
     <div id="messages" class="messages">
       <p class="bubble">
         Assalam-o-alaikum! How can we help you?
       </p>
     </div>
 
+    <!-- MESSAGE FORM -->
     <form id="chatform">
+
       <input
         id="msg"
         type="text"
         placeholder="Write a message..."
+        maxlength="1000"
       >
 
       <label class="file">
         Attach Image / Video
+
         <input
           id="file"
           type="file"
@@ -213,13 +238,14 @@
       <p id="filename" class="hint">No file selected</p>
 
       <button type="submit">Send Message</button>
+
     </form>
 
   </div>
 </div>
 
+<!-- JAVASCRIPT -->
 <script type="module" src="app.js"></script>
 
 </body>
 </html>
-
