@@ -1,11 +1,19 @@
 
 import {
   auth,
+  db,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
-  sendPasswordResetEmail
+  sendPasswordResetEmail,
+  collection,
+  addDoc,
+  query,
+  orderBy,
+  onSnapshot,
+  serverTimestamp,
+  limit
 } from "./firebase.js";
 
 // ACCOUNT ELEMENTS
@@ -41,7 +49,7 @@ account.onclick = (e) => {
   if (e.target === account) account.hidden = true;
 };
 
-// REGISTER NEW ACCOUNT
+// REGISTER
 registerform.onsubmit = async (e) => {
   e.preventDefault();
 
@@ -51,11 +59,7 @@ registerform.onsubmit = async (e) => {
   try {
     showStatus("Creating your account...");
 
-    await createUserWithEmailAndPassword(
-      auth,
-      email,
-      password
-    );
+    await createUserWithEmailAndPassword(auth, email, password);
 
     registerform.reset();
     showStatus("Account created successfully!");
@@ -75,11 +79,7 @@ loginform.onsubmit = async (e) => {
   try {
     showStatus("Logging in...");
 
-    await signInWithEmailAndPassword(
-      auth,
-      email,
-      password
-    );
+    await signInWithEmailAndPassword(auth, email, password);
 
     loginform.reset();
     showStatus("Login successful!");
@@ -100,7 +100,6 @@ forgotpassword.onclick = async () => {
 
   try {
     await sendPasswordResetEmail(auth, email);
-
     showStatus("Password reset email sent. Check your inbox.");
 
   } catch (error) {
@@ -119,8 +118,145 @@ logout.onclick = async () => {
   }
 };
 
+// CHAT ELEMENTS
+const chat = document.getElementById("chat");
+const closeChat = document.getElementById("close");
+const chatForm = document.getElementById("chatform");
+const messageInput = document.getElementById("msg");
+const messagesBox = document.getElementById("messages");
+const fileInput = document.getElementById("file");
+const filename = document.getElementById("filename");
+
+let currentUser = null;
+let stopMessagesListener = null;
+
+// OPEN CHAT
+document.querySelectorAll(".chatopen").forEach((button) => {
+  button.onclick = () => {
+    if (!currentUser) {
+      account.hidden = false;
+      showStatus("Please login to use MZ HUB Chat.", true);
+      return;
+    }
+
+    chat.hidden = false;
+  };
+});
+
+// CLOSE CHAT
+closeChat.onclick = () => {
+  chat.hidden = true;
+};
+
+chat.onclick = (e) => {
+  if (e.target === chat) chat.hidden = true;
+};
+
+// FILE PICKER (UPLOAD WILL BE ADDED LATER)
+fileInput.onchange = () => {
+  const file = fileInput.files[0];
+
+  filename.textContent = file
+    ? `Selected: ${file.name} (upload not available yet)`
+    : "No file selected";
+};
+
+// DISPLAY FIRESTORE MESSAGES
+function displayMessages(snapshot) {
+  messagesBox.replaceChildren();
+
+  const documents = [...snapshot.docs].reverse();
+
+  documents.forEach((document) => {
+    const data = document.data();
+
+    const bubble = document.createElement("p");
+    bubble.className = "bubble";
+
+    const sender = document.createElement("strong");
+    sender.textContent =
+      data.uid === currentUser?.uid ? "You: " : "Member: ";
+
+    const messageText = document.createElement("span");
+    messageText.textContent = data.text || "";
+
+    bubble.append(sender, messageText);
+
+    messagesBox.appendChild(bubble);
+  });
+
+  messagesBox.scrollTop = messagesBox.scrollHeight;
+}
+
+// REAL-TIME FIRESTORE LISTENER
+function startMessagesListener() {
+  if (stopMessagesListener) {
+    stopMessagesListener();
+  }
+
+  const messagesQuery = query(
+    collection(db, "messages"),
+    orderBy("createdAt", "desc"),
+    limit(100)
+  );
+
+  stopMessagesListener = onSnapshot(
+    messagesQuery,
+    (snapshot) => {
+      displayMessages(snapshot);
+    },
+    (error) => {
+      console.error("Chat loading error:", error);
+      messagesBox.textContent =
+        "Unable to load messages. Please try again.";
+    }
+  );
+}
+
+// SEND MESSAGE
+chatForm.onsubmit = async (e) => {
+  e.preventDefault();
+
+  if (!currentUser) {
+    alert("Please login before sending messages.");
+    return;
+  }
+
+  const message = messageInput.value.trim();
+  const selectedFile = fileInput.files[0];
+
+  if (!message) {
+    if (selectedFile) {
+      alert("File upload will be added in the next update.");
+    }
+    return;
+  }
+
+  if (selectedFile) {
+    alert("Your text message will be sent. File upload is coming later.");
+  }
+
+  try {
+    await addDoc(collection(db, "messages"), {
+      uid: currentUser.uid,
+      text: message,
+      createdAt: serverTimestamp()
+    });
+
+    messageInput.value = "";
+    fileInput.value = "";
+    filename.textContent = "No file selected";
+
+  } catch (error) {
+    console.error("Message sending error:", error);
+    alert("Message could not be sent: " + error.message);
+  }
+};
+
 // CHECK LOGIN STATUS
 onAuthStateChanged(auth, (user) => {
+  currentUser = user;
+
   if (user) {
     accountopen.textContent = "My Account";
 
@@ -131,6 +267,8 @@ onAuthStateChanged(auth, (user) => {
     useraccount.hidden = false;
     useremail.textContent = "Logged in: " + user.email;
 
+    startMessagesListener();
+
   } else {
     accountopen.textContent = "Login / Register";
 
@@ -140,55 +278,15 @@ onAuthStateChanged(auth, (user) => {
 
     useraccount.hidden = true;
     useremail.textContent = "";
+
+    if (stopMessagesListener) {
+      stopMessagesListener();
+      stopMessagesListener = null;
+    }
+
+    messagesBox.replaceChildren();
   }
 });
-
-// EXISTING CHAT SYSTEM (DEMO)
-const chat = document.getElementById("chat");
-
-document.querySelectorAll(".chatopen").forEach((button) => {
-  button.onclick = () => chat.hidden = false;
-});
-
-document.getElementById("close").onclick = () => {
-  chat.hidden = true;
-};
-
-chat.onclick = (e) => {
-  if (e.target === chat) chat.hidden = true;
-};
-
-document.getElementById("file").onchange = (e) => {
-  const file = e.target.files[0];
-
-  document.getElementById("filename").textContent =
-    file ? `Selected: ${file.name}` : "No file selected";
-};
-
-document.getElementById("chatform").onsubmit = (e) => {
-  e.preventDefault();
-
-  const message = document.getElementById("msg").value.trim();
-  const file = document.getElementById("file").files[0];
-
-  if (!message && !file) return;
-
-  const bubble = document.createElement("p");
-  bubble.className = "bubble";
-
-  bubble.textContent = [
-    message,
-    file ? `Attachment: ${file.name}` : ""
-  ].filter(Boolean).join(" — ");
-
-  document.getElementById("messages").append(bubble);
-
-  document.getElementById("msg").value = "";
-  document.getElementById("file").value = "";
-  document.getElementById("filename").textContent = "No file selected";
-
-  alert("Chat is currently in demo mode. Firebase chat will be added separately.");
-};
 
 // PWA INSTALL
 let deferred;
@@ -203,14 +301,21 @@ document.getElementById("install").onclick = async () => {
     deferred.prompt();
     deferred = null;
   } else {
-    alert("On Android Chrome, open menu ⋮ and choose Install app / Add to Home screen.");
+    alert(
+      "On Android Chrome, open menu ⋮ and choose Install app / Add to Home screen."
+    );
   }
 };
 
 // SERVICE WORKER
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+if (
+  "serviceWorker" in navigator &&
+  location.protocol.startsWith("http")
+) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js")
-      .catch((error) => console.error("Service Worker error:", error));
+      .catch((error) => {
+        console.error("Service Worker error:", error);
+      });
   });
-      }
+}
