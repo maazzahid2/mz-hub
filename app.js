@@ -16,7 +16,10 @@ import {
   limit
 } from "./firebase.js";
 
+// ===================================
 // ACCOUNT ELEMENTS
+// ===================================
+
 const account = document.getElementById("account");
 const accountopen = document.getElementById("accountopen");
 const accountclose = document.getElementById("accountclose");
@@ -31,12 +34,21 @@ const useremail = document.getElementById("useremail");
 const forgotpassword = document.getElementById("forgotpassword");
 const logout = document.getElementById("logout");
 
+// ===================================
+// STATUS MESSAGE
+// ===================================
+
 function showStatus(message, error = false) {
+  if (!authstatus) return;
+
   authstatus.textContent = message;
   authstatus.style.color = error ? "#ff8585" : "#63ddf5";
 }
 
-// OPEN AND CLOSE ACCOUNT
+// ===================================
+// ACCOUNT OPEN / CLOSE
+// ===================================
+
 accountopen.onclick = () => {
   account.hidden = false;
 };
@@ -45,13 +57,18 @@ accountclose.onclick = () => {
   account.hidden = true;
 };
 
-account.onclick = (e) => {
-  if (e.target === account) account.hidden = true;
+account.onclick = (event) => {
+  if (event.target === account) {
+    account.hidden = true;
+  }
 };
 
+// ===================================
 // REGISTER
-registerform.onsubmit = async (e) => {
-  e.preventDefault();
+// ===================================
+
+registerform.onsubmit = async (event) => {
+  event.preventDefault();
 
   const email = document.getElementById("regemail").value.trim();
   const password = document.getElementById("regpassword").value;
@@ -59,19 +76,27 @@ registerform.onsubmit = async (e) => {
   try {
     showStatus("Creating your account...");
 
-    await createUserWithEmailAndPassword(auth, email, password);
+    await createUserWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
 
     registerform.reset();
     showStatus("Account created successfully!");
 
   } catch (error) {
+    console.error("Registration error:", error);
     showStatus(error.message, true);
   }
 };
 
+// ===================================
 // LOGIN
-loginform.onsubmit = async (e) => {
-  e.preventDefault();
+// ===================================
+
+loginform.onsubmit = async (event) => {
+  event.preventDefault();
 
   const email = document.getElementById("loginemail").value.trim();
   const password = document.getElementById("loginpassword").value;
@@ -79,17 +104,25 @@ loginform.onsubmit = async (e) => {
   try {
     showStatus("Logging in...");
 
-    await signInWithEmailAndPassword(auth, email, password);
+    await signInWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
 
     loginform.reset();
     showStatus("Login successful!");
 
   } catch (error) {
+    console.error("Login error:", error);
     showStatus(error.message, true);
   }
 };
 
+// ===================================
 // FORGOT PASSWORD
+// ===================================
+
 forgotpassword.onclick = async () => {
   const email = document.getElementById("loginemail").value.trim();
 
@@ -99,40 +132,59 @@ forgotpassword.onclick = async () => {
   }
 
   try {
+    showStatus("Sending password reset email...");
+
     await sendPasswordResetEmail(auth, email);
+
     showStatus("Password reset email sent. Check your inbox.");
 
   } catch (error) {
+    console.error("Password reset error:", error);
     showStatus(error.message, true);
   }
 };
 
+// ===================================
 // LOGOUT
+// ===================================
+
 logout.onclick = async () => {
   try {
     await signOut(auth);
     showStatus("You have logged out successfully.");
 
   } catch (error) {
+    console.error("Logout error:", error);
     showStatus(error.message, true);
   }
 };
 
+// ===================================
 // CHAT ELEMENTS
+// ===================================
+
 const chat = document.getElementById("chat");
 const closeChat = document.getElementById("close");
+
 const chatForm = document.getElementById("chatform");
 const messageInput = document.getElementById("msg");
 const messagesBox = document.getElementById("messages");
+
 const fileInput = document.getElementById("file");
 const filename = document.getElementById("filename");
+
+const sendButton = chatForm.querySelector('button[type="submit"]');
 
 let currentUser = null;
 let stopMessagesListener = null;
 
+// ===================================
 // OPEN CHAT
+// ===================================
+
 document.querySelectorAll(".chatopen").forEach((button) => {
   button.onclick = () => {
+
     if (!currentUser) {
       account.hidden = false;
       showStatus("Please login to use MZ HUB Chat.", true);
@@ -140,47 +192,75 @@ document.querySelectorAll(".chatopen").forEach((button) => {
     }
 
     chat.hidden = false;
+    messageInput.focus();
+
+    startMessagesListener();
   };
 });
 
+// ===================================
 // CLOSE CHAT
+// ===================================
+
 closeChat.onclick = () => {
   chat.hidden = true;
 };
 
-chat.onclick = (e) => {
-  if (e.target === chat) chat.hidden = true;
+chat.onclick = (event) => {
+  if (event.target === chat) {
+    chat.hidden = true;
+  }
 };
 
-// FILE PICKER (UPLOAD WILL BE ADDED LATER)
+// ===================================
+// FILE PICKER
+// ===================================
+
 fileInput.onchange = () => {
   const file = fileInput.files[0];
 
   filename.textContent = file
-    ? `Selected: ${file.name} (upload not available yet)`
+    ? "Selected: " + file.name + " (upload not available yet)"
     : "No file selected";
 };
 
-// DISPLAY FIRESTORE MESSAGES
+// ===================================
+// DISPLAY MESSAGES
+// ===================================
+
 function displayMessages(snapshot) {
+
   messagesBox.replaceChildren();
+
+  if (snapshot.empty) {
+    const emptyMessage = document.createElement("p");
+    emptyMessage.className = "hint";
+    emptyMessage.textContent = "No messages yet. Start the conversation!";
+    messagesBox.appendChild(emptyMessage);
+    return;
+  }
 
   const documents = [...snapshot.docs].reverse();
 
-  documents.forEach((document) => {
-    const data = document.data();
+  documents.forEach((doc) => {
+
+    const data = doc.data();
 
     const bubble = document.createElement("p");
     bubble.className = "bubble";
 
     const sender = document.createElement("strong");
+
     sender.textContent =
-      data.uid === currentUser?.uid ? "You: " : "Member: ";
+      data.uid === currentUser?.uid
+        ? "You: "
+        : "Member: ";
 
     const messageText = document.createElement("span");
     messageText.textContent = data.text || "";
 
-    bubble.append(sender, messageText);
+    bubble.appendChild(sender);
+    bubble.appendChild(messageText);
 
     messagesBox.appendChild(bubble);
   });
@@ -188,11 +268,20 @@ function displayMessages(snapshot) {
   messagesBox.scrollTop = messagesBox.scrollHeight;
 }
 
-// REAL-TIME FIRESTORE LISTENER
+// ===================================
+// FIRESTORE REAL-TIME LISTENER
+// ===================================
+
 function startMessagesListener() {
+
+  if (!currentUser) return;
+
   if (stopMessagesListener) {
     stopMessagesListener();
+    stopMessagesListener = null;
   }
+
+  messagesBox.textContent = "Loading messages...";
 
   const messagesQuery = query(
     collection(db, "messages"),
@@ -202,20 +291,28 @@ function startMessagesListener() {
 
   stopMessagesListener = onSnapshot(
     messagesQuery,
+
     (snapshot) => {
+      console.log("Messages loaded:", snapshot.size);
       displayMessages(snapshot);
     },
+
     (error) => {
       console.error("Chat loading error:", error);
+
       messagesBox.textContent =
-        "Unable to load messages. Please try again.";
+        "Chat loading error: " + error.message;
     }
   );
 }
 
+// ===================================
 // SEND MESSAGE
-chatForm.onsubmit = async (e) => {
-  e.preventDefault();
+// ===================================
+
+chatForm.onsubmit = async (event) => {
+
+  event.preventDefault();
 
   if (!currentUser) {
     alert("Please login before sending messages.");
@@ -227,37 +324,66 @@ chatForm.onsubmit = async (e) => {
 
   if (!message) {
     if (selectedFile) {
-      alert("File upload will be added in the next update.");
+      alert("File upload will be added in a future update.");
     }
     return;
   }
 
   if (selectedFile) {
-    alert("Your text message will be sent. File upload is coming later.");
+    alert("Text message will be sent. File upload is not available yet.");
   }
 
   try {
-    await addDoc(collection(db, "messages"), {
-      uid: currentUser.uid,
-      text: message,
-      createdAt: serverTimestamp()
-    });
+
+    sendButton.disabled = true;
+    sendButton.textContent = "Sending...";
+
+    console.log("Sending message:", message);
+
+    const savedMessage = await addDoc(
+      collection(db, "messages"),
+      {
+        uid: currentUser.uid,
+        text: message,
+        createdAt: serverTimestamp()
+      }
+    );
+
+    console.log("Firebase saved message ID:", savedMessage.id);
+
+    alert("Firebase Saved! ID: " + savedMessage.id);
 
     messageInput.value = "";
     fileInput.value = "";
     filename.textContent = "No file selected";
 
   } catch (error) {
+
     console.error("Message sending error:", error);
-    alert("Message could not be sent: " + error.message);
+
+    alert(
+      "Message could not be sent:\n" +
+      error.code + "\n" +
+      error.message
+    );
+
+  } finally {
+
+    sendButton.disabled = false;
+    sendButton.textContent = "Send Message";
   }
 };
 
+// ===================================
 // CHECK LOGIN STATUS
+// ===================================
+
 onAuthStateChanged(auth, (user) => {
+
   currentUser = user;
 
   if (user) {
+
     accountopen.textContent = "My Account";
 
     registerform.hidden = true;
@@ -270,6 +396,7 @@ onAuthStateChanged(auth, (user) => {
     startMessagesListener();
 
   } else {
+
     accountopen.textContent = "Login / Register";
 
     registerform.hidden = false;
@@ -288,18 +415,23 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
+// ===================================
 // PWA INSTALL
+// ===================================
+
 let deferred;
 
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault();
-  deferred = e;
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferred = event;
 });
 
 document.getElementById("install").onclick = async () => {
+
   if (deferred) {
     deferred.prompt();
     deferred = null;
+
   } else {
     alert(
       "On Android Chrome, open menu ⋮ and choose Install app / Add to Home screen."
@@ -307,15 +439,21 @@ document.getElementById("install").onclick = async () => {
   }
 };
 
+// ===================================
 // SERVICE WORKER
+// ===================================
+
 if (
   "serviceWorker" in navigator &&
   location.protocol.startsWith("http")
 ) {
+
   window.addEventListener("load", () => {
+
     navigator.serviceWorker.register("./sw.js")
       .catch((error) => {
         console.error("Service Worker error:", error);
       });
+
   });
 }
